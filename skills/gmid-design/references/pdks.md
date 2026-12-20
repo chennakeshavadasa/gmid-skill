@@ -75,3 +75,13 @@ XM2 d g s b pfet_03v3 W=5u L=0.5u nf=1
   (podman: add `--userns=keep-id` and `:Z` on the volume).
 - Single-device checks take seconds on one core; keep `set num_threads=1` in `.spiceinit` when running
   many in parallel.
+
+## Older gm/ID data repositories - do not use for sizing
+
+`chennakeshavadasa/gmid-hub` (now redirects to the gm/ID Explorer), `gmid_SKY130`, `gmid_IHP130` and
+`Low-Power-Circuits-IoT-Systems-Group/gmid_GF180MCUD` hold an earlier dataset (W = 2-3 µm, tt only,
+op-point caps without overlap, so fT is overstated and Cgd understated). Known data errors (checked
+2026-12-20; benches fixed and READMEs warn, data not regenerated):
+- SKY130: all data at the **ff** corner (nfet_01v8 2/1 µm, 2 µA: V_GS 0.6375 V = ff; tt 0.6566 V).
+- IHP: HV files 01/02 at L = 0.13/0.25 µm, below HV L_min (0.45/0.40 µm); LV run at V_DS 0.825 V.
+- GF180: PMOS 6 V data is an NMOS (wrong symbol in the bench); `nfet_06v0_dss` at V_DS 1.65 V.

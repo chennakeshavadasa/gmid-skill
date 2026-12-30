@@ -50,7 +50,8 @@ Then ask the agent for a design, for example *"Size a 5-transistor OTA in IHP SG
 - **`references/methodology.md`**: sizing recipes (5T OTA, Miller two-stage, folded cascode,
   mirrors, followers, noise, mismatch) and a worked example checked in simulation.
 - **`references/pdks.md`**: netlist syntax, corner names and op-point vector names for ngspice and
-  xschem in each PDK, so the agent can verify its design in simulation.
+  xschem in each PDK, so the agent can verify its design in simulation; ngspice settings for transient
+  runs that report false currents or stop with "timestep too small".
 - **`data/`**: the tables (14 MB). **`scripts/update_data.py`** refreshes them from the site;
   **`scripts/selftest.py`** checks the decoding.
 

@@ -67,6 +67,39 @@ XM2 d g s b pfet_03v3 W=5u L=0.5u nf=1
   (gm, gds, gmb referred to the external terminals; VDSsat includes the I·R drop).
 - Tnom 25 °C in the models (tables still at −40/27/125 °C).
 
+## Transient runs in ngspice: false currents and stops
+
+Run in ngspice-47 with the IHP models on 2026-12-30; the settings are the simulator's, so they hold for every PDK.
+
+**`method=trap` can report currents that do not exist.** After a step, the current of a capacitance keeps changing its
+sign at every time step and never dies out. Voltages and charge stay right, so nothing looks wrong until a current is
+read at one point in time. `sg13_lv_nmos` 10/10 as a gate capacitance, step 0.3 V to 0.9 V in 0.1 ns, read 1 µs later:
+
+| `.options` | last point | point before | charge |
+|---|---|---|---|
+| `method=trap` | −509 µA | +509 µA | 0.675 pC |
+| `method=trap xmu=0.49` | −41 µA | +43 µA | 0.689 pC |
+| `method=trap xmu=0.45` | 6.1 nA | 9.8 nA | 0.676 pC |
+| `method=gear` | 7.8 nA | 7.8 nA | 0.678 pC (true value: 7.8 nA of gate leakage) |
+
+So: `method=gear` for supply currents, leakage and power; or `trap` with `xmu=0.45`; or an average over whole periods.
+Test: read the last two points. If they have opposite signs, it is this.
+
+**"Timestep too small" at a circuit that snaps** (start circuit of a self-biased reference, Schmitt trigger, latch at its
+switching point). The device that the message names is often not the cause: it is only the one that failed the last test.
+In the order in which it is worth trying:
+
+1. Take blocks out that the question does not need, and give the snapping circuit a run of its own.
+2. `method=trap xmu=0.45 trtol=1 itl4=400 abstol=1e-13 cshunt=2e-16`. Measured on a self-biased reference that stops and
+   is started again by its start circuit: 10 of 12 runs over six corners went through at the first try, where `gear` had
+   stopped at both corners tried, with `cshunt` too. `cshunt` puts 0.2 fF from every node to ground: small against any
+   real wire, but check it against your smallest node.
+3. If one corner still stops, change `cshunt` (1e-16, 5e-16). Which value works is luck, so a program should try them in
+   turn and print which one it took.
+
+Did not help there: `klu`, larger `gmin`, `itl4` alone, looser `abstol`. `trtol=1` alone went through but took many times
+longer. Compare one corner that passes with both methods before you trust the new setting.
+
 ## Manufacturing grid
 
 5 nm in all three (tech LEF `MANUFACTURINGGRID 0.005` in IHP, SKY130 and GF180MCU-D). Round W and L to multiples of 0.005 µm; with nf fingers, W/nf must also be on grid.

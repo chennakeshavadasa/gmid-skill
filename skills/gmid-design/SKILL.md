@@ -111,7 +111,8 @@ tails), for every switch, and for the pair and the mirror that set offset. From 
    (worst V_GS for headroom is usually ss/lo/−40 °C; worst gm/ID/gain usually hot).
 7. **Netlist and simulate.** Use the instance syntax in `references/pdks.md`. Run `.op` (compare
    gm, gds, V_GS, VDSsat, ID against the table predictions), then AC/noise/transient and corners with
-   the PDK model files. The tables are a starting point, never the verified result.
+   the PDK model files. The tables are a starting point, never the verified result. Read currents and power
+   from a transient run only with `method=gear` or a damped `trap` (`references/pdks.md`).
 
 ## Limits of the data (say so when they matter)
 
@@ -146,7 +147,8 @@ tails), for every switch, and for the pair and the mirror that set offset. From 
 
 - `references/methodology.md`: gm/ID relations, block-level sizing recipes, noise, mismatch, worked example.
 - `references/pdks.md`: per-PDK netlist syntax (ngspice/xschem), corner names, op-point vector names,
-  model paths, and what is wrong with the older gm/ID data repositories (do not use them).
+  model paths, transient runs that report false currents or stop, and what is wrong with the older gm/ID
+  data repositories (do not use them).
 - `scripts/point.py`: one device or switch at any bias, corner and temperature, with noise and mismatch (ngspice).
 - `scripts/update_data.py`: refresh `data/` from the live site (`--check` compares versions).
 - `scripts/selftest.py`: recomputes the 1260 datasheet figures from the tables (run after an update

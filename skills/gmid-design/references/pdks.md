@@ -94,11 +94,19 @@ In the order in which it is worth trying:
    is started again by its start circuit: 10 of 12 runs over six corners went through at the first try, where `gear` had
    stopped at both corners tried, with `cshunt` too. `cshunt` puts 0.2 fF from every node to ground: small against any
    real wire, but check it against your smallest node.
-3. If one corner still stops, change `cshunt` (1e-16, 5e-16). Which value works is luck, so a program should try them in
-   turn and print which one it took.
+3. Add a largest step to `tran` (`tran 1n 400u 0 0.2u`) together with `klu`. In a slow stretch the solver lets its step
+   grow to microseconds and then meets the snap with it; short steps from the start avoid that. On the corners that had
+   stopped with every setting of step 2, 9 of 10 runs went through this way.
+4. If one corner still stops, change `cshunt` (none, 1e-16, 5e-16, 1e-15) and the largest step (0.1u). Which pair works is
+   luck, so let the program hold them as a list, try them in turn, and print which one it took.
 
-Did not help there: `klu`, larger `gmin`, `itl4` alone, looser `abstol`. `trtol=1` alone went through but took many times
-longer. Compare one corner that passes with both methods before you trust the new setting.
+Did not help there: `klu` alone, larger `gmin`, `itl4` alone, looser `abstol`. `trtol=1` alone went through but took many
+times longer. Compare one corner that passes with both methods before you trust the new setting.
+
+**`klu` or the default solver?** In the same circuit (some hundred transistors) `klu` was about 5 times faster in the runs
+that snap, yet a long run of milliseconds with many blocks stood still at its first microseconds with it and went through
+with the default solver. So choose per kind of run, not once for the project, and watch the simulated time, not only that
+the process is alive.
 
 ## Manufacturing grid
 

@@ -86,6 +86,14 @@ moderate gm/ID) and the current sources low gm/ID.
 **Comparators / latches:** regeneration time constant τ ≈ C_node/gm; size for gm at the latch's
 operating current (high gm/ID ~ 10–15 for low power, lower for speed); input pair offset as above.
 
+### A load that amplifies too
+
+In a differential stage the load transistors carry the same current as the input pair. With their gates on the input as well (NMOS
+and PMOS pair on the same signal) the current is used twice: gm is the sum of both, and at equal current the input noise voltage
+falls by about √2, more where the load's own noise counted before. What it costs: V_GS of an NMOS and a PMOS and both tails have to fit under the lowest supply, so it needs moderate or weak
+inversion at 1.2 V and below; the input capacitance is that of both pairs; the output level needs a common-mode loop. Check
+the voltage left at every device at the lowest supply, cold, in ss.
+
 ## Noise
 
 - Channel thermal noise: S_id = 4kT·γ·gm (A²/Hz). Input-referred S_v = 4kTγ/gm.
@@ -125,6 +133,37 @@ lv_nmos 2/0.5 at 2 µA: 3.74 mV and 7.9 %; 8/0.5 at 8 µA: 1.99 mV and 4.3 %. Fo
 
 Current-mode accuracy (mirrors, DAC cells) favours low gm/ID; voltage-mode offset (input pairs) favours
 high gm/ID (σ(Vos) from β mismatch ∝ (A_β/√WL)/(gm/ID)).
+
+**Spread is not in the corners.** Cells that are equal within a thousandth at every corner can still differ by several per
+cent from one to the next on a random chip. This hits circuits that turn a small device's V_th into a time or a level:
+for a node that ramps through a threshold, σ(t)/t = σ(V_th)/ΔV, with ΔV the ramp from start to threshold. 5 mV over 0.4 V is
+1.3 % for each cell, and errors of cells in a row add up. So run random devices as soon as the circuit works, before the corners
+cost hours. What helps, in this order: let the same device do the work again instead of a row of equal ones (then its error is
+common and one calibration takes it out), a larger ΔV, a larger area (four times the area for half the error).
+
+## All sizes together: a search with simulated limits
+
+Sized one device at a time, every device gets its own reserve, and the current pays for all of them. Once a block works, let a
+program change all its sizes together. This way worked well for amplifiers of ten to twenty devices:
+
+1. **Variables:** logarithms of every W, L, resistor and bias current that may move, matched devices as one variable. A step is then a
+   per cent, for a wide device as for a narrow one.
+2. **Numbers from simulation only.** For each variable one run a little off, at each condition: that gives the slope of the current and of
+   every limit. Then a linear programme: least current, every limit held, no size by more than 10 to 20 % in one step. Simulate the
+   result, and take new slopes there. Four or five steps are usually enough.
+3. **One limit for each device,** not "the smallest V_DS − V_DSsat of all": the smallest of many jumps from device to device, and the
+   search then stands still.
+4. **The worst corners belong into the search.** A handful of corners chosen by feeling holds every limit there and can miss at others. So
+   run the full set of conditions once with the start sizes, take the worst two of each limit into the search, search, run the full
+   set again, and repeat until it brings nothing new.
+5. **What a search with `.op` and AC does not see** has to be asked separately, or it gets worse unseen: damping and settling of a
+   common-mode loop, supply rejection with mismatch, start-up. Put them in as limits if they can be simulated quickly; otherwise check them
+   after each search.
+6. **Matching costs area, not current.** Give every matched pair its offset as a limit, or the search shrinks it.
+7. **Begin near a working point.** From far off every step repairs instead of saving.
+8. **Read the prices.** The linear programme also says what each limit costs: per cent of current for one per cent of the limit. A dear
+   limit that protects little is a question for whoever owns the specification.
+9. Round the sizes at the end and simulate once more: rounding can cost a limit a per cent or two.
 
 ## Corners and temperature (`pvt`)
 

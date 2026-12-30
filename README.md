@@ -41,14 +41,14 @@ Then ask the agent for a design, for example *"Size a 5-transistor OTA in IHP SG
 
 ## What the agent gets
 
-- **`SKILL.md`**: what the tables contain and under which conditions, the commands, a 7-step sizing
+- **`SKILL.md`**: what the tables contain and under which conditions, the commands, an 8-step sizing
   procedure, starting gm/ID per device role, the limits of the data, and how to report results.
 - **`scripts/gmid.py`**: a command-line tool and Python library that interpolates the tables. It covers operating
   points at a gm/ID, L sweeps, choosing L for gain and fT, sizing from ID or gm, all 27 PVT conditions
   for a fixed design, bias-voltage lookups, device comparison and datasheet figures. Add `--json` for
   machine-readable output.
 - **`references/methodology.md`**: sizing recipes (5T OTA, Miller two-stage, folded cascode,
-  mirrors, followers, noise, mismatch) and a worked example checked in simulation.
+  mirrors, followers, noise, mismatch), a search over all sizes at once, and a worked example checked in simulation.
 - **`references/pdks.md`**: netlist syntax, corner names and op-point vector names for ngspice and
   xschem in each PDK, so the agent can verify its design in simulation; ngspice settings for transient
   runs that report false currents or stop with "timestep too small".

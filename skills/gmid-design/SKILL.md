@@ -113,6 +113,9 @@ tails), for every switch, and for the pair and the mirror that set offset. From 
    gm, gds, V_GS, VDSsat, ID against the table predictions), then AC/noise/transient and corners with
    the PDK model files. The tables are a starting point, never the verified result. Read currents and power
    from a transient run only with `method=gear` or a damped `trap` (`references/pdks.md`).
+8. **Random devices, then all sizes together.** Spread does not show at corners: run mismatch as soon as the circuit works. When
+   every limit holds, a search over all sizes at once takes out the reserve that each device got for itself
+   (`references/methodology.md`, "All sizes together").
 
 ## Limits of the data (say so when they matter)
 
@@ -145,7 +148,7 @@ tails), for every switch, and for the pair and the mirror that set offset. From 
 
 ## Other files
 
-- `references/methodology.md`: gm/ID relations, block-level sizing recipes, noise, mismatch, worked example.
+- `references/methodology.md`: gm/ID relations, block-level sizing recipes, noise, mismatch, a search over all sizes, worked example.
 - `references/pdks.md`: per-PDK netlist syntax (ngspice/xschem), corner names, op-point vector names,
   model paths, transient runs that report false currents or stop, and what is wrong with the older gm/ID
   data repositories (do not use them).

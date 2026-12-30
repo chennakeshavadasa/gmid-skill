@@ -1,8 +1,8 @@
 ---
 name: gmid-design
-description: gm/ID lookup tables and transistor sizing for the open-source PDKs IHP SG13G2 (sg13_lv/hv_nmos/pmos), SKY130A (nfet/pfet_01v8, lvt, hvt, g5v0d10v5) and GF180MCU-D (nfet/pfet_03v3, 05v0, 06v0, dss), from the gm/ID Explorer (nithinpuru.github.io/gmid). Use whenever sizing MOSFETs or doing transistor-level analog design in these PDKs - choosing W, L, bias current or gm/ID for an OTA, op-amp, LNA, comparator, current mirror, bias circuit, source follower, cascode or any gain stage; looking up ID/W, gm/gds (intrinsic gain), fT, Cgg/Cgd/Cgs, VGS, Vth, VDSsat, gmb/gm; checking a design over corners/supply/temperature; or comparing devices and PDKs. Also for questions about the gm/ID method itself.
+description: gm/ID lookup tables and transistor sizing for the open-source PDKs IHP SG13G2 (sg13_lv/hv_nmos/pmos), SKY130A (nfet/pfet_01v8, lvt, hvt, g5v0d10v5) and GF180MCU-D (nfet/pfet_03v3, 05v0, 06v0, dss), from the gm/ID Explorer (nithinpuru.github.io/gmid). Use whenever sizing MOSFETs or doing transistor-level analog design in these PDKs - choosing W, L, bias current or gm/ID for an OTA, op-amp, LNA, comparator, current mirror, bias circuit, source follower, cascode or any gain stage; looking up ID/W, gm/gds (intrinsic gain), fT, Cgg/Cgd/Cgs, VGS, Vth, VDSsat, gmb/gm; checking a design over corners/supply/temperature; switch on-resistance, noise and mismatch of one device; or comparing devices and PDKs. Also for questions about the gm/ID method itself.
 license: Apache-2.0
-compatibility: Python 3.8+ with numpy. Optional for verification - ngspice and the PDK model files (IHP SG13G2, SKY130A, GF180MCU-D). Network access only for scripts/update_data.py.
+compatibility: Python 3.8+ with numpy. Optional for verification and for scripts/point.py - ngspice and the PDK model files (IHP SG13G2, SKY130A, GF180MCU-D). Network access only for scripts/update_data.py.
 metadata:
   source: https://github.com/chennakeshavadasa/gmid-skill
   data: https://nithinpuru.github.io/gmid/data/
@@ -64,6 +64,22 @@ o = G.size(G.at_gmid(t, 0.5, 15), ID=20e-6); o.as_dict()`. Also `G.sweep_L`, `G.
 Off-grid L is interpolated in log(L) and flagged `L*` / `L_interpolated`; prefer grid lengths for
 final sizes or confirm in simulation. gm/ID above the curve's peak (weak-inversion limit) is an error.
 
+## Beyond the tables: one real bias point (`scripts/point.py`)
+
+The tables end at V_DS = VDD/2, V_SB = 0, W = 5 µm and tt/ss/ff. Where the circuit uses a device elsewhere, simulate
+that one device instead of guessing (IHP SG13G2 so far, LV and HV; needs ngspice with OSDI and `PDK_ROOT` = the folder
+that holds `ihp-sg13g2/`; about 1 s per point):
+
+| Command | Answers |
+|---|---|
+| `point.py op lv_nmos --W 5 --L 0.5 --id 10u --vds 0.2 --vsb 0.3 --corner sf --temp -40` | V_GS, V_th, VDSsat, gm, gds, gmb, Cgg, Cgd, **Cdb**, fT and **noise** (1 kHz, 1 MHz) at any V_DS, V_SB, W, L, `--nf`, all five corners, any temperature; `--vgs` instead of `--id`; warns when the device is not saturated |
+| `point.py ron --n 2/0.13 --p 4/0.13 --vdd 1.08 --corner ss --temp -40` | resistance of a **switch** over the signal level (NMOS, PMOS or both), its highest value and where, leakage when off |
+| `point.py mm lv_pmos --W 8 --L 1 --id 5u --n 300` | **mismatch** from random devices: sigma of I_D (mirror) and of V_GS (input pair), one device and a pair |
+| `point.py check` | this script against the tables (12 points, all within 0.2 %) |
+
+Use it after step 4 for every device whose V_DS or V_SB is far from the tables' (mirror outputs, cascodes, followers,
+tails), for every switch, and for the pair and the mirror that set offset. From Python: `import point as P; P.op("lv_nmos", 5, 0.5, id=10e-6, vds=0.2)`.
+
 ## Design procedure
 
 1. **Specs → gm and currents.** Turn GBW, noise, settling, slew, power into gm per device and branch
@@ -78,7 +94,7 @@ final sizes or confirm in simulation. gm/ID above the curve's peak (weak-inversi
    | General gain device, OTA second stage | 10–15 | moderate inversion: best gm·fT/ID |
    | High speed (fT, settling, wide-band) | 6–10 | higher fT per Cgg |
    | Current-mirror / tail / load sources | 5–10 | less current mismatch, higher VDSsat but better ro and matching per area |
-   | Switches | n/a | size by Ron from `vgs` at full V_GS (gm/gds and ID/W in triode are not tabulated; use simulation) |
+   | Switches | n/a | size by Ron: `point.py ron` (triode is not in the tables); see "Switches" in `references/methodology.md` |
 
    Weak inversion ends near gm/ID ≈ 0.8× the peak (peak ≈ 1/(n·U_T) ≈ 25–31 at 27 °C); above that,
    ID/W changes exponentially and W gets huge for little gain in gm.
@@ -89,8 +105,8 @@ final sizes or confirm in simulation. gm/ID above the curve's peak (weak-inversi
    (stack of VDSsat + margin ≈ 50–100 mV each ≤ VDD). For large W choose nf so finger width stays
    ~1–10 µm (and even nf for symmetric layout); total W is what the tables scale.
 5. **Parasitics → poles.** Cgg, Cgs, Cgd from the sized point: mirror pole ≈ gm/(2π·ΣCgg),
-   Miller cap from Cgd·(1+|Av|). Drain junction caps (Cdb) are **not** tabulated; estimate from
-   PDK junction data or run `.op`. Re-size and iterate 1–2 times.
+   Miller cap from Cgd·(1+|Av|). Drain junction caps (Cdb) are **not** tabulated: take them from
+   `point.py op`. Re-size and iterate 1–2 times.
 6. **PVT.** `pvt` with the final W shows gm, gm/ID, gain, fT, V_GS spread at constant current
    (worst V_GS for headroom is usually ss/lo/−40 °C; worst gm/ID/gain usually hot).
 7. **Netlist and simulate.** Use the instance syntax in `references/pdks.md`. Run `.op` (compare
@@ -111,11 +127,12 @@ final sizes or confirm in simulation. gm/ID above the curve's peak (weak-inversi
   L = 1 µm: nfet_01v8 46 vs 34 mV, pfet_01v8 76 vs 28 mV). Ask which library a design uses; with the
   binned one, treat SKY130 `pvt` spreads as optimistic. IHP and GF180 tables match their PDK
   libraries within ~1 mV / 0.1 % in all three corners.
-- Temperature only at −40/27/125 °C (no interpolation); corners only tt/ss/ff (no sf/fs, no mismatch).
+- Temperature only at −40/27/125 °C (no interpolation); corners only tt/ss/ff (no sf/fs, no mismatch). `point.py` takes
+  any temperature and all five corners: check sf and fs wherever an NMOS works against a PMOS (inverters, switches, level shifts).
 - **Vth is the model's reported value at the bias**; for short, hot or fast PMOS it can be odd
   (e.g. SKY130 `pfet_01v8_lvt` L_min ff/125 °C: 0.03 V). Design with V_GS and VDSsat, use V_ov as a guide.
-- No noise or mismatch data: thermal noise from gm with γ, flicker and Pelgrom from the PDK/simulation
-  (see `references/methodology.md`).
+- No noise or mismatch in the tables: `point.py op` and `point.py mm` (IHP), else thermal noise from gm with γ, flicker
+  and Pelgrom from the PDK/simulation (see `references/methodology.md`).
 
 ## How to report results
 
@@ -130,6 +147,7 @@ final sizes or confirm in simulation. gm/ID above the curve's peak (weak-inversi
 - `references/methodology.md`: gm/ID relations, block-level sizing recipes, noise, mismatch, worked example.
 - `references/pdks.md`: per-PDK netlist syntax (ngspice/xschem), corner names, op-point vector names,
   model paths, and what is wrong with the older gm/ID data repositories (do not use them).
+- `scripts/point.py`: one device or switch at any bias, corner and temperature, with noise and mismatch (ngspice).
 - `scripts/update_data.py`: refresh `data/` from the live site (`--check` compares versions).
 - `scripts/selftest.py`: recomputes the 1260 datasheet figures from the tables (run after an update
   or if numbers look wrong; exits non-zero on a mismatch).

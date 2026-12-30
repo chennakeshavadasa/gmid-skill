@@ -93,8 +93,25 @@ operating current (high gm/ID ~ 10–15 for low power, lower for speed); input p
   kT = 4.14×10⁻²¹ J at 300 K; e.g. gm = 1 mS, γ = 1 → 4.07 nV/√Hz.
 - Thermal noise per current is lowest at high gm/ID: S_v·ID = 4kTγ/(gm/ID).
 - Flicker noise is not in the tables: S_v ≈ K_f/(C_ox·W·L·f). It falls with gate area; PMOS is often
-  lower. Get the corner frequency with `.noise` in the PDK models.
+  lower. `point.py op` prints the noise at 1 kHz and 1 MHz (IHP); elsewhere use `.noise` in the PDK models.
 - Sampling: kT/C, v_rms = √(kT/C) (1 pF → 64 µV).
+
+## Switches
+
+- Size by the resistance at the **worst signal level**, not at 0 or VDD: `point.py ron`. IHP LV, 2/0.13 NMOS with 4/0.13
+  PMOS, both on: 2.35 kΩ at worst (level 0.60 V) at tt, 27 °C, 1.2 V, but 48 kΩ (level 0.54 V) at ss, −40 °C,
+  1.08 V. A signal near VDD/2 at a low supply is the deciding case.
+- A single NMOS or PMOS conducts only up to about VDD − V_th or down to |V_th|. Use both where the level is not known.
+- Leakage off is largest hot at ff with the whole supply across the switch. Two switches in series with the middle node
+  tied to a fixed level (T switch) take it away from the sensitive net.
+- **Gate edges push small nodes beyond the supplies.** A fast edge on a gate couples through Cgd/Cgs into the node
+  behind it; the smaller that node's capacitance, the larger the step. A node inside a series or T switch that
+  is held at a supply is then pushed past it for a moment. This shows only in a transient run with every state change, read at
+  every inner node, not in `.op`. What helps: slow the gate lines (a real resistor and a small MOS capacitor in the cell;
+  a weak transistor as the resistor makes it worse, its channel charge couples too), and do not hold an inner node
+  hard at the supply when the outer net may reach the other one.
+- Check |V_GS|, |V_GD| and |V_DS| of every switch transistor during each change of state against the PDK's limits,
+  at the highest supply, cold and hot, in ff, sf and fs.
 
 ## Mismatch
 
@@ -102,6 +119,9 @@ Pelgrom: σ(ΔVth) = A_VT/√(W·L), σ(Δβ/β) = A_β/√(W·L). The tables ho
 A_β from the PDK documentation or run Monte Carlo with the PDK's mismatch/statistical sections
 (IHP `mos_tt_mismatch` / `mos_tt_stat`, SKY130 MC switches, GF180 `statistical`). For thin-oxide
 130–180 nm devices A_VT is a few mV·µm; thick-oxide devices are worse.
+
+`point.py mm` does this for one device (IHP). Its numbers, tt, 27 °C, 1000 random devices (sigma known to ±2 %):
+lv_nmos 2/0.5 at 2 µA: 3.74 mV and 7.9 %; 8/0.5 at 8 µA: 1.99 mV and 4.3 %. Four times the area at one gm/ID halves both.
 
 Current-mode accuracy (mirrors, DAC cells) favours low gm/ID; voltage-mode offset (input pairs) favours
 high gm/ID (σ(Vos) from β mismatch ∝ (A_β/√WL)/(gm/ID)).
@@ -141,6 +161,10 @@ tables understate the binned-library spread (see SKILL.md).
 | A0 | 32.0 dB | 29.9 dB | from the gds increase |
 | GBW | 20.0 MHz | 18.7 MHz | lower gm + ~35 fF output parasitics |
 | PM | ~85° | 87.3° | mirror pole far above GBW |
+
+The gds can be had right before the circuit is built (`point.py`, 2026-12-30): `op lv_pmos --W 9.1 --L 0.5 --id 8.17u
+--vds 0.5` gives 1.256 µS, `op lv_nmos --W 3.025 --L 2 --id 8.17u --vds 0.4` gives 2.585 µS and gm1 = 122.5 µS,
+so A0 = 122.5/(1.256 + 2.585) = 31.9 = 30.1 dB, against 29.9 dB simulated and 32.0 dB from the tables alone.
 
 Lesson: gm/ID-based gm and currents land within ~3 %; gds at V_DS below VDD/2 costs ~2 dB here.
 Fix: L = 1 µm input or a longer mirror for gain margin, and gm1 ≈ 5–10 % above the GBW target to

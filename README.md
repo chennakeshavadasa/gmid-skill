@@ -67,9 +67,12 @@ capacitances from AC solves, including overlap.
 | SKY130 tables vs the continuous models (`libs.tech/combined`, xschem's default) | within 0.1 mV in tt/ss/ff |
 | Cgg and Cgd vs AC simulation, all three PDKs | within 0.3 % |
 | IHP 5T OTA sized with the skill, then simulated | gm within 3 %; gain 29.9 dB vs 32.0 dB predicted |
+| `point.py` (ngspice at one bias point) vs the tables, 4 IHP devices × 3 corners | within 0.2 % |
 
 The OTA gain was 2 dB short because output conductance is only tabulated at V_DS = VDD/2, so the skill
-tells the agent to keep 2–3 dB of gain margin. The other limits are also listed in `SKILL.md` and labelled there as
+tells the agent to keep 2–3 dB of gain margin, or to simulate the two output devices at their real V_DS with
+`scripts/point.py` (30.1 dB predicted then). That script also gives switch resistance, noise, mismatch, the corners sf and fs,
+body effect and Cdb for IHP SG13G2; it needs ngspice and the PDK. The other limits are also listed in `SKILL.md` and labelled there as
 "table prediction until simulated": body effect, other V_DS values, layout effects, noise and mismatch, and the wider
 corner spread of SKY130's older binned library.
 

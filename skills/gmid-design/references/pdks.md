@@ -21,6 +21,11 @@ XM1 d g s b sg13_lv_nmos w=5u l=0.5u ng=1 m=1        ; ng = number of gate finge
 XM2 d g s b sg13_lv_pmos w=5u l=0.5u ng=1 m=1
 ```
 - Corners: `mos_tt mos_ss mos_ff mos_sf mos_fs`, Monte Carlo `mos_tt_stat`, mismatch only `mos_*_mismatch`.
+- **Mismatch needs two things:** the section `mos_*_mismatch` *and* `mm_ok=1` on every transistor
+  (`XM1 d g s b sg13_lv_nmos w=5u l=0.5u ng=1 m=1 mm_ok=1`). Without `mm_ok=1` the default is 0: all devices are alike
+  and ngspice gives no warning (seen on 2026-12-30). So check that the spread of a Monte Carlo run is not zero. Set the
+  seed with `setseed N` in `.spiceinit`; every instance in one netlist draws its own values, so N devices in one
+  `.op` replace N runs.
 - Op vectors: `@n.xm1.nsg13_lv_nmos[ids]` `[gm]` `[gds]` `[gmb]` `[vth]` `[vdss]` (PSP names: `ids`, `vdss`, `gmb`).
 - Xschem symbols: `sg13g2_pr/sg13_lv_nmos.sym` etc.; parameters `w`, `l`, `ng`, `m`.
 - Devices: LV (1.2 V nominal; thin oxide) L_min 0.13 µm; HV (3.3 V; thick oxide) NMOS L_min 0.45 µm,

@@ -165,6 +165,28 @@ program change all its sizes together. This way worked well for amplifiers of te
    limit that protects little is a question for whoever owns the specification.
 9. Round the sizes at the end and simulate once more: rounding can cost a limit a per cent or two.
 
+## Clocked comparators: the tie, the charge, the change of mode
+
+- **Time of the answer.** A latch with the time constant tau answers after t0 + tau ln(V / |x|), x being the distance of the input from the tie. Every factor of 10 closer costs 2.3 tau more, so the peak is high and very narrow.
+  A sweep with equal steps walks over it and reports a slowest answer that is several tau too short. Search it: sweep coarsely, sweep again round the slowest input with a quarter of the step, and go on until the slowest
+  answer grows as the formula says. Then give the width of the inputs that need more time than there is; that width over the range of the input is the chance of no decision. Do it in the slowest corner, cold and at the lowest supply.
+- **A time limit that pulls one side** has a tie of its own, where pull and input cancel, and it moves the decision, the more the earlier it comes (about the pull over gm, times exp(-t / tau)). At a tie either answer is right. What does harm is
+  only that two users of the answer take it differently, for example the capacitors of a converter and its output. One latch, taken at the clock edge, for all of them costs less than a faster limit.
+- **Charge.** A clocked comparator moves charge at its inputs when it starts and the opposite charge when it is reset. On a small sampling capacitor that is some mV. It cancels only if the same capacitor sees both.
+  Where capacitors or comparators take turns, write down for every phase which capacitor is connected when each comparator starts and ends, and measure the input in mV at the moment of the decision against the same input in a quiet cycle.
+  Look above all at the first cycle behind a change of mode: the line that chooses the timing of the new mode often comes after that cycle has begun.
+
+## One run read, before many are counted
+
+1. Read one run line by line: every node in every phase against what it should be. 2. Find the worst state by reasoning and list all states (sign, mode, which element has its turn, what came before); a fault that sits in one state is missed by
+every corner that runs another one. 3. Then the corners that can hurt this state. 4. Random chips only for a spread that the block alone cannot give: n chips know a standard deviation to about 1 / sqrt(2 (n - 1)), 12 chips to 21 %, 50 to 10 %.
+
+- Report margins and not yes or no: mV at each decision, ns from the latest answer to its deadline. A table of yes hides a circuit that is about to fail.
+- A check looks to the end of the run, and everything that nobody sent is a fault. A check that ends where the expected part ends passes the unexpected.
+- The first cycles of a bench are not at rest. Take the reference from a cycle that does not change any more when the quiet time in front is doubled.
+- Two results for the same chip and input are not scatter: the decision was a tie, or one of the two benches looks at another moment than the circuit does.
+- Before a long list, time one run with other settings side by side and compare every saved node. What costs time is the number of steps and of model evaluations, so the largest step; fewer saved signals usually save nothing.
+
 ## Corners and temperature (`pvt`)
 
 At constant bias current (mirror-biased devices), from cold to hot: gm/ID falls (U_T rises), Vth falls
